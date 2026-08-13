@@ -3,3 +3,8 @@ dist/
 .DS_Store
 *.log
 .env*
+
+# Nunca: documentos personales en un repo publico
+*.pdf
+*.docx
+*.doc

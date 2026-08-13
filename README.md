@@ -123,7 +123,7 @@ point of them:
 ## About
 
 Built by **Gustavo Farias** — Full-Stack Developer & AI Application Engineer,
-Hamilton, New Zealand.
+Cambridge, Waikato, New Zealand.
 
 - Live product: **[fitbook.cl](https://fitbook.cl)**
 - GitHub: [github.com/tavooooo](https://github.com/tavooooo)
