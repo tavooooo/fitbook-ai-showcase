@@ -1,0 +1,17 @@
+{
+  "name": "fitbook-ai-showcase",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Extracto del motor de IA de FitBook (fitbook.cl) — recuperacion, enrutado de contexto e historial, con sus tests.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.1",
+    "typescript": "^5.6.0",
+    "vite-tsconfig-paths": "^5.1.0",
+    "vitest": "^2.1.0"
+  }
+}
