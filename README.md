@@ -1,3 +1,5 @@
+***English** · [Español](README.es.md)*
+
 # FitBook — AI engine (code showcase)
 
 Extract from the AI layer of **[FitBook](https://fitbook.cl)**, a production
@@ -12,6 +14,8 @@ npm install
 npm test        # 20 tests, 2 suites
 npm run typecheck
 ```
+
+> Code comments are in Spanish, the language the project was written in.
 
 ---
 
