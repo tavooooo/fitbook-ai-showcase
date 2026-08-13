@@ -1,14 +1,13 @@
 *[English](README.md) · **Español***
 
-# FitBook — motor de IA (extracto de código)
+# Motor de IA de FitBook (extracto de código)
 
-Extracto de la capa de IA de **[FitBook](https://fitbook.cl)**, una PWA de
-entrenamiento y nutrición en producción con un entrenador de IA integrado
-("Wallace").
+Una porción de la capa de IA de [FitBook](https://fitbook.cl), una PWA de
+entrenamiento y nutrición con un coach de IA integrado llamado Wallace.
 
-Este repositorio **no es el producto**. Es una porción escogida del código de
-IA, publicada para que la ingeniería se pueda leer y para que los tests
-unitarios se puedan ejecutar de verdad. La aplicación completa es privada.
+Esto no es el producto. Es un extracto escogido, publicado para que se pueda
+leer la ingeniería y para que los tests unitarios se puedan ejecutar de verdad.
+La aplicación completa sigue siendo privada.
 
 ```bash
 npm install
@@ -16,134 +15,138 @@ npm test        # 20 tests, 2 suites
 npm run typecheck
 ```
 
-> Los comentarios del código están en español, que es el idioma en el que se
-> escribió el proyecto.
+Los comentarios del código están en español, que es el idioma en que se escribió
+el proyecto.
 
 ---
 
-## Por qué esta porción y no otra
+## Por qué esta porción
 
 Casi todo el código de IA que se enseña en un portafolio muestra lo mismo: una
-llamada a una API que devuelve texto. Los problemas que deciden si una función
-con LLM sobrevive al contacto con usuarios reales están en otro sitio —
-**coste, modos de fallo, abuso y privacidad**. Este extracto es la parte de
-FitBook donde se resuelven esos cuatro.
+llamada a una API que devuelve texto. Esa parte es fácil. Lo que decide si una
+función con LLM aguanta cuando la usa gente real es el coste, el manejo de
+fallos, el abuso y la privacidad. Este extracto es donde FitBook se ocupa de
+eso.
 
 ## Qué hay aquí
 
-### `src/lib/ai/wallaceKb.ts` — recuperación (11 tests)
+### Recuperación: `src/lib/ai/wallaceKb.ts` (11 tests)
 
 La base de conocimiento son 262 artículos etiquetados, unos 560 KB. Mandarla
-entera en cada mensaje no es viable, así que se recuperan por palabra clave y
-etiqueta los pocos artículos relevantes y solo esos llegan al prompt.
+entera en cada mensaje no sale a cuenta, así que se recuperan por palabra clave
+y etiqueta los pocos artículos relevantes, y solo esos llegan al prompt.
 
-**Sin embeddings ni base vectorial, a propósito.** La KB ya está muy bien
-etiquetada, así que el match por tags y título rinde bien; la contrapartida y el
-camino de subida están escritos dentro del archivo en vez de quedar
-sobreentendidos. La puntuación pondera por campo (tags 5, título 3, resumen 2,
-cuerpo 1 — el cuerpo solo puntúa si el resumen no matcheó ya), y después aplica
-umbral y top-k.
+No hay embeddings ni base vectorial, y es a propósito. Los artículos ya venían
+etiquetados con cuidado, así que buscar por tags y títulos rinde bastante bien.
+La contrapartida y el camino de subida están escritos dentro del archivo, en vez
+de dejarlos para que alguien los adivine. La puntuación pondera por campo: los
+tags valen 5, el título 3, el resumen 2 y el cuerpo 1, y el cuerpo solo puntúa
+si el resumen no matcheó ya. Después, umbral y top-k.
 
-Lo que más merece la pena leer es el **glosario EN→ES**. La KB está escrita y
-etiquetada en español, así que una pregunta en inglés no matchea nada por sí
-sola: `protein` no aparece jamás en una etiqueta española. Cada token inglés
-reconocido se expande al vocabulario real de la KB *antes* de puntuar. Los
-comentarios además dejan constancia de lo que **no** puede entrar en esa tabla y
-por qué: `lower back` y `upper back` se consultan token a token, así que la
-frase llega ya partida y mapear las palabras sueltas sería peor que no mapearlas.
+Lo que más merece la pena leer es el glosario de inglés a español. La base está
+escrita y etiquetada en español, así que una pregunta en inglés no encuentra
+nada por sí sola. La palabra "protein" no aparece jamás en una etiqueta
+española. Cada token inglés reconocido se expande al vocabulario que los
+artículos usan de verdad, antes de puntuar nada.
 
-### `src/lib/ai/wallaceRouter.ts` — carga perezosa de contexto
+Los comentarios recogen además lo que no puede entrar en esa tabla. "Lower back"
+y "upper back" se consultan token a token, así que la frase llega ya partida.
+Mapear las palabras sueltas haría más daño que dejarlas en paz.
 
-Antes, cada mensaje cargaba todos los datos del usuario —rutinas, sesiones,
-récords— aunque preguntara "¿qué es el RPE?". Este módulo mira los últimos
-mensajes y decide qué secciones hacen falta de verdad; solo esas se consultan.
-Una pregunta puramente teórica no toca la base de datos.
+### Enrutado de contexto: `src/lib/ai/wallaceRouter.ts`
+
+Antes, cada mensaje cargaba todos los datos del usuario, incluidas rutinas,
+sesiones y récords, aunque la pregunta fuera "¿qué es el RPE?". Este módulo lee
+los últimos mensajes y calcula qué secciones hacen falta de verdad. Solo esas se
+consultan. Una pregunta puramente teórica no toca la base de datos.
 
 Es puro, sin I/O, así que se testea directo. Las listas de gatillos llevan
-dentro los casos reales que se le escaparon a una versión anterior: *"¿cómo fue
-mi última rutina de pierna?"* habla de sesiones pasadas sin usar ni una vez la
-palabra "sesión".
+dentro los casos reales que se le colaron a una versión anterior. Quien pregunta
+"¿cómo fue mi última rutina de pierna?" está preguntando por sesiones pasadas
+sin usar ni una vez la palabra "sesión".
 
-### `src/lib/ai/wallaceHistory.ts` — historial de conversación (9 tests)
+### Historial: `src/lib/ai/wallaceHistory.ts` (9 tests)
 
-Guarda el intercambio con retención, acotado para que una conversación no pueda
-crecer sin límite.
+Guarda el intercambio con retención, acotado para que una conversación no crezca
+sin límite.
 
-### `reference/api-chat-route.ts` — la orquestación
+### Orquestación: `reference/api-chat-route.ts`
 
-Solo lectura: depende de módulos de la aplicación que no se han extraído aquí,
-así que no compila en este repositorio. Se incluye porque es donde todas las
-piezas se juntan:
+Solo lectura. Depende de módulos de la aplicación que no están extraídos aquí,
+así que no compila en este repositorio. Se incluye porque es donde se juntan
+todas las piezas.
 
-- **Failover multi-proveedor rankeado.** Cada proveedor lleva una *lista
-  ordenada de modelos*. Google y Groq retiran modelos con frecuencia, y sus
-  límites de cupo son **por modelo** — así que un 404, un 429 o un error de red
-  cae al siguiente candidato dentro de la misma petición, en vez de matar el
-  chat entero.
-- **Degradación del prompt en tres niveles.** Si el prompt completo falla, se
-  reintenta sin los datos personales del usuario (el sospechoso número uno
-  cuando a una cuenta le falla siempre y a otra no) conservando el catálogo de
-  ejercicios y la base de conocimiento; y solo entonces se cae a un prompt
-  mínimo.
-- **La cuota se consume antes de llamar al proveedor, y se devuelve si fallan
-  todos.** Consumirla después dejaría pasar el gate a dos peticiones
-  simultáneas. El precio de adelantarla es tener que devolverla, que es lo que
-  hace el refund.
-- **Timeout de conexión que se desarma al llegar las cabeceras.** Un
-  `AbortSignal.timeout()` a secas seguiría armado durante todo el stream y
-  cortaría la respuesta a mitad de vuelo.
-- **Watchdog de inactividad.** Si el proveedor deja de mandar bytes durante 25s
-  a mitad de stream, se cierra limpio con lo que llegó en lugar de dejar la
-  respuesta colgada para siempre.
-- **Validación estricta de la entrada antes del gate de cupo** — roles, tamaños
-  y número de mensajes acotados, para que nadie inyecte un turno `system` ni
-  queme la cuota con una petición malformada.
-- Dos formas de SSE parseadas tras una sola interfaz (el
-  `streamGenerateContent` nativo de Gemini y el formato compatible con OpenAI de
-  Groq).
+Cada proveedor lleva una lista ordenada de modelos en vez de uno solo. Google y
+Groq retiran modelos a menudo, y sus límites de cupo son por modelo, así que un
+404, un 429 o una conexión caída pasan al siguiente candidato dentro de la misma
+petición en lugar de matar el chat.
+
+Si el prompt completo falla, el segundo intento suelta los datos personales del
+usuario y conserva el catálogo de ejercicios y la base de conocimiento. Ese es
+el primer sospechoso cuando a una cuenta le falla siempre y a otra no. Solo
+después se cae a un prompt mínimo.
+
+La cuota se consume antes de llamar al proveedor y se devuelve si fallan todos.
+Consumirla después dejaría pasar el control a dos peticiones simultáneas. El
+coste de consumirla primero es tener que devolverla, que es lo que hace el
+refund.
+
+Hay dos temporizadores distintos. El de conexión se desarma en cuanto llegan las
+cabeceras, porque un `AbortSignal.timeout()` normal seguiría armado durante todo
+el stream y cortaría la respuesta a media frase. El segundo vigila el silencio:
+si el proveedor deja de mandar bytes durante 25 segundos a mitad de camino, el
+stream se cierra limpio con lo que haya llegado en vez de quedarse colgado.
+
+La validación de la entrada corre antes del control de cuota, con roles, tamaños
+y número de mensajes acotados, para que nadie inyecte un turno `system` ni queme
+la cuota con una petición malformada. Se parsean dos formas distintas de SSE
+tras una sola interfaz, la nativa de Gemini (`streamGenerateContent`) y la de
+Groq, compatible con OpenAI.
 
 ## Qué se ha dejado fuera a propósito
 
-- **Los 262 artículos de la base de conocimiento.** Son el contenido curado, y
-  son el activo de verdad.
-- **El system prompt** y el constructor de contexto con los datos del usuario.
-- Todo el resto del producto: registro de entrenamientos, constructor de
-  rutinas, nutrición, cuentas de coach, panel de administración.
+Los 262 artículos no están. Son el contenido curado y el activo de verdad.
+Tampoco está el system prompt, ni el constructor que arma el contexto con los
+datos del usuario. El resto del producto también se queda fuera: registro de
+entrenamientos, constructor de rutinas, nutrición, cuentas de coach y panel de
+administración.
 
 `src/lib/search.ts` contiene solo la normalización de texto que el router
 necesita, no el buscador de ejercicios completo de FitBook.
 
 ## Sobre los tests
 
-Las dos suites de aquí se ejecutan por sí solas. En la aplicación privada
-completa hay **117 archivos de test**, y vale la pena explicar el enfoque
-porque es justamente el sentido que tienen:
+Las dos suites de aquí se ejecutan por sí solas. La aplicación privada completa
+tiene 121 archivos de test, y el enfoque detrás de ellos importa más que la
+cifra.
 
-- Un test en verde no es evidencia. Se rompe la regla a propósito para
-  comprobar que la prueba se pone roja, antes de fiarse del verde.
-- Un test que calcula el valor esperado con la misma función que está probando
-  pasa mientras las dos mitades se rompen a la vez. Ocurrió, se detectó, y la
-  corrección fue que la prueba calculara su referencia por su cuenta.
-- Cuando el comportamiento es visual o físico (tiempos de animación, desborde
-  de píxeles, recortes), se verifica *midiendo* en un navegador real, no
-  comprobando que la clase CSS esté puesta — una animación con el nombre mal
-  escrito deja la clase intacta y no hace nada.
+Un test en verde no es evidencia por sí mismo. Se rompen las reglas a propósito
+para comprobar que la prueba se pone roja antes de fiarse del verde. Un test que
+calcula el valor esperado con la misma función que está probando pasa mientras
+las dos mitades se rompen a la vez. Eso ocurrió, se detectó, y la corrección fue
+que la prueba calculara su referencia por su cuenta.
+
+Cuando el comportamiento es visual o físico, como los tiempos de una animación,
+el desborde de píxeles o un recorte, se verifica midiendo en un navegador de
+verdad. Comprobar que la clase CSS está puesta no demuestra nada, porque una
+animación con el nombre mal escrito deja la clase intacta y no hace absolutamente
+nada.
 
 ---
 
 ## Sobre el autor
 
-**Gustavo Farias** — Full-Stack Developer & AI Application Engineer,
-Cambridge, Waikato, Nueva Zelanda.
+Hecho por Gustavo Farias, desarrollador full-stack e ingeniero de aplicaciones
+de IA en Cambridge, Waikato, Nueva Zelanda.
 
-- Producto en vivo: **[fitbook.cl](https://fitbook.cl)**
+- Producto en vivo: [fitbook.cl](https://fitbook.cl)
 - GitHub: [github.com/tavooooo](https://github.com/tavooooo)
 - LinkedIn: [gustavo-farias-dev](https://linkedin.com/in/gustavo-farias-dev)
 
-Stack: Next.js 16 · React 19 · TypeScript · Supabase (Postgres + RLS) · Prisma ·
-Gemini · Groq · Vitest
+Stack: Next.js 16, React 19, TypeScript, Supabase (Postgres con RLS), Prisma,
+Gemini, Groq, Vitest.
 
 ## Licencia
 
-Todos los derechos reservados — ver [LICENSE](LICENSE). Publicado para
-evaluación y lectura. No se concede licencia de reutilización.
+Todos los derechos reservados. Ver [LICENSE](LICENSE). Publicado para evaluación
+y lectura, sin licencia de reutilización.
