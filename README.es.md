@@ -134,7 +134,7 @@ porque es justamente el sentido que tienen:
 ## Sobre el autor
 
 **Gustavo Farias** — Full-Stack Developer & AI Application Engineer,
-Christchurch, Nueva Zelanda.
+Hamilton, Nueva Zelanda.
 
 - Producto en vivo: **[fitbook.cl](https://fitbook.cl)**
 - GitHub: [github.com/tavooooo](https://github.com/tavooooo)
